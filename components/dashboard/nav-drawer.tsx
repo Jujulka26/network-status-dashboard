@@ -23,8 +23,8 @@ interface NavDrawerProps {
 }
 
 export function NavDrawer({ floors }: NavDrawerProps) {
-  const { t } = useDashboardPreferences()
-  const pathname = usePathname()
+  const { t, tc } = useDashboardPreferences()
+  const pathname = usePathname().replace(/\/$/, "") || "/"
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const [locationsOpen, setLocationsOpen] = useState(false)
@@ -100,7 +100,7 @@ export function NavDrawer({ floors }: NavDrawerProps) {
         </Button>
       </SheetTrigger>
 
-      <SheetContent side="left" className="w-64 p-0">
+      <SheetContent closeLabel={t("close")} side="left" className="w-64 p-0">
         <SheetHeader className="px-6 py-5 border-b border-border">
           <SheetTitle className="text-base">{t("sections")}</SheetTitle>
         </SheetHeader>
@@ -143,7 +143,7 @@ export function NavDrawer({ floors }: NavDrawerProps) {
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                           )}
                         >
-                          {floor.shortName}
+                          {tc(floor.shortName)}
                         </button>
                       ))}
                     </div>

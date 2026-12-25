@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { DEVICE_ICON, DEVICE_TYPE_LABEL, DeviceStatusBadge, STATUS_BADGE, STATUS_DOT, STATUS_ICON_TEXT, STATUS_RING, STATUS_TEXT } from "./device-ui"
+import { DEVICE_ICON, DEVICE_TYPE_KEY, DeviceStatusBadge, STATUS_BADGE, STATUS_DOT, STATUS_ICON_TEXT, STATUS_RING, STATUS_TEXT } from "./device-ui"
 import { cn } from "@/lib/utils"
 import type { Device } from "@/lib/network-data"
 
@@ -20,6 +20,11 @@ const QUICK_COMMANDS = ["status", "ping gateway", "show interfaces", "restart se
 function buildCommandOutput(command: string, device: Device, statusLabel: string) {
   const normalized = command.trim().toLowerCase()
   if (!normalized) return ""
+  if (device.status === "down") {
+    if (normalized.includes("ping")) return `PING ${device.ipAddress}: 4 packets transmitted, 0 received, 100% packet loss`
+    if (normalized.includes("status")) return `${device.name} network status: ${statusLabel}. No response since last probe ${device.lastSeen}.`
+    return `Connection to ${device.ipAddress} timed out. ${device.name} is not responding, so the command was not run.`
+  }
   if (normalized.includes("ping")) return `PING ${device.ipAddress}: 4 packets transmitted, 4 received, 0% packet loss, avg 8.4 ms`
   if (normalized.includes("interface")) return "eth0 up 1Gbps full-duplex\nwlan0 up channel 44 clients stable\nmgmt0 up secure tunnel active"
   if (normalized.includes("restart")) return "Service restart queued. Health probe returned OK after 3.2s."
@@ -28,7 +33,7 @@ function buildCommandOutput(command: string, device: Device, statusLabel: string
 }
 
 export function RemoteControlPage() {
-  const { refreshInterval, t } = useDashboardPreferences()
+  const { refreshInterval, t, tc } = useDashboardPreferences()
   const { floors, lastUpdated, refreshNow } = useNetworkData(refreshInterval * 1000)
   const devices = useMemo(() => floors.flatMap((floor) => floor.devices), [floors])
   const [selectedDeviceId, setSelectedDeviceId] = useState("")
@@ -36,7 +41,7 @@ export function RemoteControlPage() {
   const [command, setCommand] = useState("")
   const [terminalLines, setTerminalLines] = useState<string[]>([
     "NetWatch Remote Shell v1.0",
-    "Secure demo tunnel established.",
+    "Demo session ready.",
     "Select a device and run a command.",
   ])
 
@@ -84,7 +89,7 @@ export function RemoteControlPage() {
             <div>
               <h2 className="text-xl font-semibold">{t("remoteControl")}</h2>
               <p className="text-sm text-muted-foreground">
-                AnyDesk-style remote session with a device home screen and terminal side by side.
+                {t("remoteIntro")}
               </p>
             </div>
             <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
@@ -126,16 +131,16 @@ export function RemoteControlPage() {
                   <div className="overflow-hidden rounded-lg border border-border bg-background">
                     <div className="flex items-center justify-between bg-black/40 px-3 py-1 text-xs text-white backdrop-blur">
                       <span>{selectedDevice.name}</span>
-                      <span suppressHydrationWarning>{lastUpdated.toLocaleTimeString()}</span>
+                      <span>{lastUpdated?.toLocaleTimeString() ?? "--:--"}</span>
                     </div>
 
                     <div className="grid gap-2 p-2">
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {[
-                          { label: "Status", icon: Activity },
-                          { label: "Storage", icon: HardDrive },
-                          { label: "Network", icon: Wifi },
-                          { label: "Power", icon: Power },
+                          { label: t("status"), icon: Activity },
+                          { label: t("storage"), icon: HardDrive },
+                          { label: t("network"), icon: Wifi },
+                          { label: t("power"), icon: Power },
                         ].map(({ label, icon: ItemIcon }) => (
                           <div
                             key={label}
@@ -154,11 +159,11 @@ export function RemoteControlPage() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">{selectedDevice.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{DEVICE_TYPE_LABEL[selectedDevice.type]} • {selectedDevice.ipAddress}</p>
+                            <p className="truncate text-xs text-muted-foreground">{t(DEVICE_TYPE_KEY[selectedDevice.type])} • {selectedDevice.ipAddress}</p>
                           </div>
                           <div className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
                             <span className={cn("h-2.5 w-2.5 rounded-full", STATUS_DOT[selectedDevice.status])} />
-                            <span>12 ms • encrypted tunnel</span>
+                            <span>{selectedDevice.status === "down" ? t("noConnection") : `12 ms • ${t("secureTunnel")}`}</span>
                           </div>
                           <DeviceStatusBadge status={selectedDevice.status} label={t(selectedDevice.status)} />
                         </div>
@@ -219,28 +224,28 @@ export function RemoteControlPage() {
                   <Monitor className="h-4 w-4 text-primary" />
                   <h3 className="text-sm font-semibold text-foreground">{t("cameraPreview")}</h3>
                 </div>
-                <Badge variant="outline">{selectedDevice.camera.label}</Badge>
+                <Badge variant="outline">{tc(selectedDevice.camera.label)}</Badge>
               </div>
               <div className="h-[520px] p-3 xl:h-[calc(100%-2.375rem)]">
                 <div className="relative h-full overflow-hidden rounded-lg border border-border bg-black">
                   <Image
                     src={selectedDevice.camera.image}
-                    alt={`${selectedDevice.camera.label} preview`}
+                    alt={`${t("cameraPreview")}: ${tc(selectedDevice.camera.label)}`}
                     fill
                     sizes="(min-width: 1280px) 42vw, 100vw"
                     className="object-cover"
                   />
                   <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-black/50 px-4 py-2.5 text-white backdrop-blur">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{selectedDevice.camera.label}</p>
-                      <p className="truncate text-xs text-white/75">{selectedDevice.camera.angle}</p>
+                      <p className="truncate text-sm font-semibold">{tc(selectedDevice.camera.label)}</p>
+                      <p className="truncate text-xs text-white/75">{tc(selectedDevice.camera.angle)}</p>
                     </div>
                     <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STATUS_DOT[selectedDevice.status])} />
                   </div>
                   <div className="absolute inset-x-0 bottom-0 grid gap-2 bg-black/70 p-3 text-sm text-white shadow-[0_-10px_30px_rgba(0,0,0,0.35)] backdrop-blur sm:grid-cols-3">
-                    <InfoTile label="Device" value={selectedDevice.name} />
-                    <InfoTile label="Zone" value={selectedDevice.zone} />
-                    <InfoTile label="Room" value={selectedDevice.room} />
+                    <InfoTile label={t("device")} value={selectedDevice.name} />
+                    <InfoTile label={t("zone")} value={tc(selectedDevice.zone)} />
+                    <InfoTile label={t("room")} value={tc(selectedDevice.room)} />
                   </div>
                 </div>
               </div>

@@ -21,8 +21,8 @@ interface NavSidebarProps {
 }
 
 export function NavSidebar({ floors }: NavSidebarProps) {
-  const { t } = useDashboardPreferences()
-  const pathname = usePathname()
+  const { t, tc } = useDashboardPreferences()
+  const pathname = usePathname().replace(/\/$/, "") || "/"
   const [active, setActive] = useState<string | null>(null)
   const [locationsOpen, setLocationsOpen] = useState(false)
   const [activeFloor, setActiveFloor] = useState<number | null>(null)
@@ -126,7 +126,7 @@ export function NavSidebar({ floors }: NavSidebarProps) {
                             : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                         )}
                       >
-                        {floor.shortName}
+                        {tc(floor.shortName)}
                       </button>
                     ))}
                   </div>

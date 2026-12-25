@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { Device, FloorData } from "@/lib/network-data"
 import { cn } from "@/lib/utils"
 import { useDashboardPreferences } from "./dashboard-preferences"
-import { DEVICE_ICON, DEVICE_TYPE_LABEL, DeviceMetricGrid, DeviceStatusBadge, STATUS_BADGE, STATUS_DOT, STATUS_ICON_TEXT, STATUS_RING } from "./device-ui"
+import { DEVICE_ICON, DEVICE_TYPE_KEY, DeviceMetricGrid, DeviceStatusBadge, STATUS_BADGE, STATUS_DOT, STATUS_ICON_TEXT, STATUS_RING } from "./device-ui"
 
 interface FloorViewProps {
   floors: FloorData[]
@@ -61,7 +61,7 @@ function DeviceCard({
   selected: boolean
   onSelect?: (deviceId: string) => void
 }) {
-  const { t, compactView } = useDashboardPreferences()
+  const { t, tc, compactView } = useDashboardPreferences()
   const Icon = DEVICE_ICON[device.type]
 
   return (
@@ -82,7 +82,7 @@ function DeviceCard({
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{device.name}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {device.zone} • {device.room}
+              {tc(device.zone)} • {tc(device.room)}
             </p>
           </div>
         </div>
@@ -117,7 +117,7 @@ function DeviceDetailsPanel({
 }: {
   device?: Device
 }) {
-  const { t } = useDashboardPreferences()
+  const { t, tc } = useDashboardPreferences()
 
   if (!device) {
     return (
@@ -141,7 +141,7 @@ function DeviceDetailsPanel({
               <div className="min-w-0">
                 <h3 className="truncate text-base font-semibold">{device.name}</h3>
                 <p className="truncate text-sm text-muted-foreground">
-                  {DEVICE_TYPE_LABEL[device.type]} • {device.ipAddress}
+                  {t(DEVICE_TYPE_KEY[device.type])} • {device.ipAddress}
                 </p>
               </div>
             </div>
@@ -155,20 +155,20 @@ function DeviceDetailsPanel({
               <Camera className="h-4 w-4 text-muted-foreground" />
               {t("cameraPreview")}
             </h4>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{device.camera.label}</p>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{tc(device.camera.label)}</p>
           </div>
           <div className="overflow-hidden rounded-lg border border-border bg-secondary/30">
             <div className="relative aspect-video">
               <Image
                 src={device.camera.image}
-                alt={`${device.camera.label} preview`}
+                alt={`${t("cameraPreview")}: ${tc(device.camera.label)}`}
                 fill
                 sizes="(max-width: 1024px) 100vw, 350px"
                 className="object-cover opacity-75"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-white">
-                <p className="text-sm font-medium">{device.camera.label}</p>
-                <p className="text-xs opacity-80">{device.camera.angle}</p>
+                <p className="text-sm font-medium">{tc(device.camera.label)}</p>
+                <p className="text-xs opacity-80">{tc(device.camera.angle)}</p>
               </div>
             </div>
           </div>
@@ -180,10 +180,10 @@ function DeviceDetailsPanel({
             {t("location")}
           </h4>
           <div className="space-y-2 rounded-lg border border-border bg-secondary/20 p-3">
-            <InfoRow label="Floor" value={device.floor} />
-            <InfoRow label="Zone" value={device.zone} />
-            <InfoRow label="Room" value={device.room} />
-            <InfoRow label="Rack" value={device.rack ?? "N/A"} />
+            <InfoRow label={t("floor")} value={device.floor} />
+            <InfoRow label={t("zone")} value={tc(device.zone)} />
+            <InfoRow label={t("room")} value={tc(device.room)} />
+            <InfoRow label={t("rack")} value={device.rack ?? "–"} />
           </div>
         </section>
 
@@ -205,7 +205,7 @@ function FloorPlan({
   selectedDeviceId?: string | null
   onSelectDevice?: (deviceId: string) => void
 }) {
-  const { t } = useDashboardPreferences()
+  const { t, tc } = useDashboardPreferences()
   const selectedDevice = floor.devices.find((device) => device.id === selectedDeviceId) ?? floor.devices[0]
 
   return (
@@ -220,7 +220,7 @@ function FloorPlan({
             style={{ left: `${room.x}%`, top: `${room.y}%`, width: `${room.w}%`, height: `${room.h}%` }}
           >
             <span className="absolute left-2 top-2 max-w-[90%] truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {room.label}
+              {tc(room.label)}
             </span>
             <span className="absolute bottom-[-3px] left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-full bg-background" />
           </div>
@@ -307,7 +307,7 @@ function BuildingFloorSelector({
   selectedFloor: number
   onSelectFloor: (floor: number) => void
 }) {
-  const { t } = useDashboardPreferences()
+  const { t, tc } = useDashboardPreferences()
   const orderedFloors = [...floors].sort((a, b) => b.floor - a.floor)
 
   return (
@@ -315,9 +315,9 @@ function BuildingFloorSelector({
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div className="flex items-center gap-2">
           <Building2 className="h-4 w-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold">Building Floors</h3>
+          <h3 className="text-sm font-semibold">{t("buildingFloors")}</h3>
         </div>
-        <span className="text-xs text-muted-foreground">Click a floor</span>
+        <span className="text-xs text-muted-foreground">{t("clickFloor")}</span>
       </div>
       <div className="relative flex min-h-[520px] flex-1 items-center bg-[radial-gradient(circle_at_top,var(--secondary),transparent_42%),linear-gradient(180deg,var(--background),var(--secondary))] px-5 py-8">
         <div className="mx-auto flex w-full max-w-[820px] flex-col-reverse gap-0">
@@ -342,7 +342,7 @@ function BuildingFloorSelector({
                     status === "down" && "hover:border-status-down/70"
                   )}
                   style={{ marginLeft: `${offset}px`, width: `calc(100% - ${offset}px)` }}
-                  aria-label={`${floor.name}: ${t("openFloorHelp")}`}
+                  aria-label={`${tc(floor.name)}: ${t("openFloorHelp")}`}
                 >
                   <div className={cn("absolute inset-y-4 left-4 w-1.5 rounded-full", STATUS_DOT[status])} />
                   <div className="absolute -bottom-3 left-6 right-3 h-3 rounded-b-lg border-x border-b border-border/70 bg-secondary/60" />
@@ -352,22 +352,22 @@ function BuildingFloorSelector({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{floor.shortName}</p>
-                        <p className="truncate text-xs text-muted-foreground">{floor.mapLabel}</p>
+                        <p className="truncate text-sm font-semibold">{tc(floor.shortName)}</p>
+                        <p className="truncate text-xs text-muted-foreground">{tc(floor.mapLabel)}</p>
                       </div>
                       <div className="mt-2">
                         <FloorStatusPills floor={floor} />
                       </div>
                     </div>
                     <div className="hidden rounded-md border border-border bg-secondary px-2 py-1 text-[11px] font-medium text-muted-foreground sm:block">
-                      Open
+                      {t("open")}
                     </div>
                   </div>
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right" className="max-w-72">
                 <div className="space-y-1">
-                  <p className="font-medium">{floor.name}</p>
+                  <p className="font-medium">{tc(floor.name)}</p>
                   <p className="text-background/80">{t("openFloorHelp")}</p>
                 </div>
               </TooltipContent>
@@ -389,7 +389,7 @@ function SelectedFloorPanel({
   selectedDeviceId?: string | null
   onSelectDevice?: (deviceId: string) => void
 }) {
-  const { t, compactView } = useDashboardPreferences()
+  const { t, tc, compactView } = useDashboardPreferences()
 
   return (
     <Card id={`floor-${floor.floor}`} className="bg-card border-border scroll-mt-24">
@@ -397,9 +397,9 @@ function SelectedFloorPanel({
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
-              <CardTitle className="truncate text-base">{floor.name}</CardTitle>
+              <CardTitle className="truncate text-base">{tc(floor.name)}</CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {floor.devices.length} {t("devicesMonitored")} • {floor.totalClients} clients • {floor.bandwidth.up + floor.bandwidth.down} Mbps total
+                {floor.devices.length} {t("devicesMonitored")} • {floor.totalClients} {t("clientsCount")} • {floor.bandwidth.up + floor.bandwidth.down} {t("mbpsTotal")}
               </p>
             </div>
           </div>
@@ -425,15 +425,16 @@ function SelectedFloorPanel({
 }
 
 export function FloorView({ floors, selectedDeviceId, onSelectDevice }: FloorViewProps) {
-  const { t } = useDashboardPreferences()
+  const { t, tc } = useDashboardPreferences()
   const [selectedFloor, setSelectedFloor] = useState(() => floors[0]?.floor ?? 1)
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailReady, setDetailReady] = useState(false)
+  const cameraImages = floors.map((floor) => floor.devices[0]?.camera.image ?? "").join(",")
+  const selectedDeviceFloor = floors.find((floor) => floor.devices.some((device) => device.id === selectedDeviceId))?.floor
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      floors.forEach((floor) => {
-        const image = floor.devices[0]?.camera.image
+      cameraImages.split(",").forEach((image) => {
         if (!image) return
         const preload = new window.Image()
         preload.src = image
@@ -441,7 +442,7 @@ export function FloorView({ floors, selectedDeviceId, onSelectDevice }: FloorVie
     }, 250)
 
     return () => window.clearTimeout(timeout)
-  }, [floors])
+  }, [cameraImages])
 
   useEffect(() => {
     if (!detailOpen) {
@@ -468,12 +469,12 @@ export function FloorView({ floors, selectedDeviceId, onSelectDevice }: FloorVie
   }, [])
 
   useEffect(() => {
-    const device = floors.flatMap((floor) => floor.devices).find((item) => item.id === selectedDeviceId)
-    if (device) {
-      setSelectedFloor(device.floor)
+    // Runs only when another device is picked, so live updates never reopen a closed window.
+    if (selectedDeviceFloor !== undefined) {
+      setSelectedFloor(selectedDeviceFloor)
       setDetailOpen(true)
     }
-  }, [floors, selectedDeviceId])
+  }, [selectedDeviceFloor, selectedDeviceId])
 
   const visibleDeviceCount = useMemo(
     () => floors.reduce((total, floor) => total + floor.devices.length, 0),
@@ -501,7 +502,7 @@ export function FloorView({ floors, selectedDeviceId, onSelectDevice }: FloorVie
         <>
           <BuildingFloorSelector floors={floors} selectedFloor={activeFloor.floor} onSelectFloor={openFloor} />
           <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-            <DialogContent className="max-h-[92vh] overflow-y-auto p-0 duration-150 sm:max-w-[min(1180px,calc(100vw-2rem))]">
+            <DialogContent closeLabel={t("close")} className="max-h-[92vh] overflow-y-auto p-0 duration-150 sm:max-w-[min(1180px,calc(100vw-2rem))]">
               <DialogHeader className="border-b border-border bg-secondary/30 px-6 py-4">
                 <div className="flex flex-col gap-3 pr-8 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0">
@@ -511,9 +512,9 @@ export function FloorView({ floors, selectedDeviceId, onSelectDevice }: FloorVie
                       </Badge>
                       <FloorStatusPills floor={activeFloor} />
                     </div>
-                    <DialogTitle>{activeFloor.name}</DialogTitle>
+                    <DialogTitle>{tc(activeFloor.name)}</DialogTitle>
                     <DialogDescription>
-                      {activeFloor.devices.length} {t("devicesMonitored")} • {activeFloor.totalClients} clients • {activeFloor.bandwidth.up + activeFloor.bandwidth.down} Mbps total
+                      {activeFloor.devices.length} {t("devicesMonitored")} • {activeFloor.totalClients} {t("clientsCount")} • {activeFloor.bandwidth.up + activeFloor.bandwidth.down} {t("mbpsTotal")}
                     </DialogDescription>
                   </div>
                   <div className="flex flex-wrap gap-2">

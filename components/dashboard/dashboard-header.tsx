@@ -1,9 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { HelpCircle, Languages, Monitor, Moon, Network, RefreshCw, Settings, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
@@ -19,13 +17,12 @@ import { useDashboardPreferences, type DashboardLanguage, type DashboardTheme } 
 import type { FloorData } from "@/lib/network-data"
 
 interface DashboardHeaderProps {
-  lastUpdated: Date
+  lastUpdated: Date | null
   floors: Pick<FloorData, "floor" | "name" | "shortName">[]
   onRefresh?: () => void
 }
 
 export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHeaderProps) {
-  const [clockTime, setClockTime] = useState(() => new Date())
   const {
     language,
     setLanguage,
@@ -37,14 +34,6 @@ export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHea
     setCompactView,
     t,
   } = useDashboardPreferences()
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setClockTime(new Date())
-    }, 1000)
-
-    return () => window.clearInterval(interval)
-  }, [])
 
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
@@ -69,12 +58,8 @@ export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHea
               <span className="text-xs font-medium text-status-healthy">{t("live")}</span>
             </div>
             
-            <div
-              className="hidden md:block text-xs text-muted-foreground"
-              title={`${t("updated")}: ${lastUpdated.toLocaleTimeString()}`}
-              suppressHydrationWarning
-            >
-              {t("updated")}: {clockTime.toLocaleTimeString()}
+            <div className="hidden md:block text-xs text-muted-foreground">
+              {t("updated")}: {lastUpdated?.toLocaleTimeString() ?? "--:--"}
             </div>
             
             <TooltipProvider>
@@ -104,11 +89,11 @@ export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHea
                     <p>{t("helpDocumentation")}</p>
                   </TooltipContent>
                 </Tooltip>
-                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+                <DialogContent closeLabel={t("close")} className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
                   <DialogHeader>
                     <DialogTitle>{t("helpDocumentation")}</DialogTitle>
                     <DialogDescription>
-                      Quick guide for using the NetWatch assignment demo.
+                      {t("helpIntro")}
                     </DialogDescription>
                   </DialogHeader>
                   <Tabs defaultValue="overview" className="mt-2">
@@ -152,7 +137,7 @@ export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHea
                     <p>{t("settings")}</p>
                   </TooltipContent>
                 </Tooltip>
-                <DialogContent>
+                <DialogContent closeLabel={t("close")}>
                   <DialogHeader>
                     <DialogTitle>{t("settings")}</DialogTitle>
                     <DialogDescription>{t("saveBehavior")}</DialogDescription>
@@ -217,7 +202,7 @@ export function DashboardHeader({ lastUpdated, floors, onRefresh }: DashboardHea
                     <div className="flex items-center justify-between rounded-lg border border-border p-3">
                       <div>
                         <p className="text-sm font-medium">{t("compactView")}</p>
-                        <p className="text-xs text-muted-foreground">Reduce card spacing for presentation screens.</p>
+                        <p className="text-xs text-muted-foreground">{t("compactViewHelp")}</p>
                       </div>
                       <Switch checked={compactView} onCheckedChange={setCompactView} />
                     </div>
