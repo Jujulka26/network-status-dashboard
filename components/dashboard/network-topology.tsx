@@ -13,6 +13,7 @@ import {
   type NodeProps,
   type Node,
   type Edge,
+  type OnNodeDrag,
   type ReactFlowInstance,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
@@ -26,7 +27,7 @@ import {
   type Simulation,
   type SimulationNodeDatum,
 } from "d3-force"
-import { Camera, Wifi, Server, Router, HardDrive, ChevronDown, ChevronUp, X, Wrench } from "lucide-react"
+import { Camera, Server, ChevronDown, ChevronUp, X, Wrench } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -34,24 +35,10 @@ import { withBasePath } from "@/lib/site-path"
 import type { Device, FloorData } from "@/lib/network-data"
 import { cn } from "@/lib/utils"
 import { useDashboardPreferences } from "./dashboard-preferences"
-import { STATUS_ICON_TEXT } from "./device-ui"
+import { DEVICE_ICON, DEVICE_TYPE_KEY, STATUS_ICON_TEXT } from "./device-ui"
 
 type DeviceStatus = "healthy" | "degraded" | "down"
 type DeviceType = "access_point" | "switch" | "router" | "server"
-
-const DEVICE_ICON: Record<DeviceType, React.ElementType> = {
-  access_point: Wifi,
-  switch: HardDrive,
-  router: Router,
-  server: Server,
-}
-
-const DEVICE_TYPE_LABEL: Record<DeviceType, string> = {
-  access_point: "Access Point",
-  switch: "Switch",
-  router: "Router",
-  server: "Server",
-}
 
 // Compute a clean tree layout so every node has a designated home
 function computeHomes(floors: FloorData[]): Map<string, { x: number; y: number }> {
@@ -121,7 +108,7 @@ function DeviceNode({ data, selected }: NodeProps) {
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-64">
         <div className="space-y-1">
-          <p className="font-medium">{d.name} • {DEVICE_TYPE_LABEL[d.type]}</p>
+          <p className="font-medium">{d.name} • {t(DEVICE_TYPE_KEY[d.type])}</p>
           <p className="text-background/80">{t(d.status)}: {getStatusHelp(t, d.status)}</p>
         </div>
       </TooltipContent>
@@ -197,7 +184,7 @@ interface NetworkTopologyProps {
 }
 
 export function NetworkTopology({ floors }: NetworkTopologyProps) {
-  const { t } = useDashboardPreferences()
+  const { t, tc } = useDashboardPreferences()
   const [open, setOpen] = useState(false)
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null)
   const flowRef = useRef<ReactFlowInstance | null>(null)
@@ -269,7 +256,7 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
     return () => { sim.stop() }
   }, [homes, initEdges, initNodes, setNodes])
 
-  const onNodeDragStart = useCallback((_: React.MouseEvent, node: Node) => {
+  const onNodeDragStart = useCallback<OnNodeDrag>((_, node) => {
     const r = simRef.current
     if (!r) return
     const sn = r.simNodes.find(s => s.id === node.id)
@@ -277,14 +264,14 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
     r.sim.alphaTarget(0.3).restart()
   }, [])
 
-  const onNodeDrag = useCallback((_: React.MouseEvent, node: Node) => {
+  const onNodeDrag = useCallback<OnNodeDrag>((_, node) => {
     const r = simRef.current
     if (!r) return
     const sn = r.simNodes.find(s => s.id === node.id)
     if (sn) { sn.fx = node.position.x + 44; sn.fy = node.position.y + 40 }
   }, [])
 
-  const onNodeDragStop = useCallback((_: React.MouseEvent, node: Node) => {
+  const onNodeDragStop = useCallback<OnNodeDrag>((_, node) => {
     const r = simRef.current
     if (!r) return
     const sn = r.simNodes.find(s => s.id === node.id)
@@ -306,9 +293,9 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-base">Network Topology</CardTitle>
+            <CardTitle className="text-base">{t("networkTopology")}</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {open ? "Live device map" : "Click to expand interactive topology"}
+              {open ? t("liveDeviceMap") : t("clickToExpandTopology")}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -325,6 +312,8 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
             <Button
               variant="ghost"
               size="sm"
+              aria-label={t("toggleTopology")}
+              aria-expanded={open}
               onClick={() => {
                 setOpen((current) => {
                   if (!current) centerTopology()
@@ -378,7 +367,7 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
                     </div>
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-semibold">{selectedDevice.name}</h3>
-                      <p className="text-xs text-muted-foreground">{DEVICE_TYPE_LABEL[selectedDevice.type]}</p>
+                      <p className="text-xs text-muted-foreground">{t(DEVICE_TYPE_KEY[selectedDevice.type])}</p>
                     </div>
                   </div>
                   <Button
@@ -386,7 +375,7 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
                     size="icon"
                     className="h-7 w-7 shrink-0"
                     onClick={() => setSelectedDeviceId(null)}
-                    aria-label="Close device details"
+                    aria-label={t("closeDeviceDetails")}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -407,14 +396,14 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
                   <div className="flex items-center gap-2 border-b border-border px-3 py-2">
                     <Camera className="h-3.5 w-3.5 text-muted-foreground" />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium">{selectedDevice.camera.label}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">{selectedDevice.camera.angle}</p>
+                      <p className="truncate text-xs font-medium">{tc(selectedDevice.camera.label)}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">{tc(selectedDevice.camera.angle)}</p>
                     </div>
                   </div>
                   <div className="relative aspect-video bg-secondary">
                     <Image
                       src={selectedDevice.camera.image}
-                      alt={`${selectedDevice.camera.label} preview`}
+                      alt={`${t("cameraPreview")}: ${tc(selectedDevice.camera.label)}`}
                       fill
                       sizes="260px"
                       className="object-cover opacity-80"
@@ -423,14 +412,14 @@ export function NetworkTopology({ floors }: NetworkTopologyProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <DetailRow label="Floor" value={selectedDevice.floor} />
-                  <DetailRow label="Zone" value={selectedDevice.zone} />
-                  <DetailRow label="Uptime" value={selectedDevice.uptime} />
-                  <DetailRow label="Clients" value={selectedDevice.clients} />
-                  <DetailRow label="Upload" value={selectedDevice.bandwidth ? `${selectedDevice.bandwidth.up} Mbps` : undefined} />
-                  <DetailRow label="Download" value={selectedDevice.bandwidth ? `${selectedDevice.bandwidth.down} Mbps` : undefined} />
+                  <DetailRow label={t("floor")} value={selectedDevice.floor} />
+                  <DetailRow label={t("zone")} value={tc(selectedDevice.zone)} />
+                  <DetailRow label={t("uptime")} value={selectedDevice.uptime} />
+                  <DetailRow label={t("clients")} value={selectedDevice.clients} />
+                  <DetailRow label={t("upload")} value={selectedDevice.bandwidth ? `${selectedDevice.bandwidth.up} Mbps` : undefined} />
+                  <DetailRow label={t("download")} value={selectedDevice.bandwidth ? `${selectedDevice.bandwidth.down} Mbps` : undefined} />
                   <DetailRow label="CPU" value={selectedDevice.cpu !== undefined ? `${selectedDevice.cpu}%` : undefined} />
-                  <DetailRow label="Memory" value={selectedDevice.memory !== undefined ? `${selectedDevice.memory}%` : undefined} />
+                  <DetailRow label={t("memory")} value={selectedDevice.memory !== undefined ? `${selectedDevice.memory}%` : undefined} />
                 </div>
 
                 {canTroubleshoot && (

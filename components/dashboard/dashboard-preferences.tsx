@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useTheme } from "next-themes"
+import { CONTENT_TRANSLATIONS } from "@/lib/content-translations"
 
 export type DashboardLanguage = "en" | "zh" | "ms"
 export type DashboardTheme = "light" | "dark" | "system"
@@ -112,7 +113,37 @@ const TRANSLATIONS = {
     helpAlertsBody: "Critical means service risk is high. Warning means an issue should be checked soon. Info is a maintenance or advisory message. Acknowledge alerts after checking them.",
     helpStatusBody: "Healthy devices are operating normally, latency devices have slow response, elevated load, or link issues, and down devices need immediate attention or are not responding.",
     helpTroubleshootingBody: "Start from alerts, open the affected device, verify its IP/rack/floor, then inspect connected devices in the topology. Use the camera preview to confirm the physical location.",
-    helpFaqBody: "This demo uses realistic mock data, simulated live updates, and generated camera preview photos for assignment demonstration. The previews are not live CCTV streams.",
+    helpFaqBody: "This demo uses realistic mock data, simulated live updates, and generated camera preview photos to demonstrate the dashboard. The previews are not live CCTV streams.",
+    zone: "Zone",
+    room: "Room",
+    rack: "Rack",
+    floor: "Floor",
+    clients: "Clients",
+    bandwidth: "Bandwidth",
+    memory: "Memory",
+    temperature: "Temp",
+    uptime: "Uptime",
+    status: "Status",
+    storage: "Storage",
+    network: "Network",
+    power: "Power",
+    buildingFloors: "Building Floors",
+    clickFloor: "Click a floor",
+    open: "Open",
+    clientsCount: "clients",
+    mbpsTotal: "Mbps total",
+    liveDeviceMap: "Live device map",
+    close: "Close",
+    closeDeviceDetails: "Close device details",
+    toggleTopology: "Show or hide the topology",
+    helpIntro: "Quick guide to the NetWatch demo.",
+    compactViewHelp: "Reduce card spacing for presentation screens.",
+    remoteIntro: "Simulated remote session with a device home screen and terminal side by side.",
+    secureTunnel: "encrypted tunnel",
+    noConnection: "No connection",
+    completed: "Completed",
+    scheduled: "Scheduled",
+    monitoring: "Monitoring",
   },
   zh: {
     appName: "NetWatch",
@@ -219,7 +250,37 @@ const TRANSLATIONS = {
     helpAlertsBody: "严重代表服务风险较高；警告代表需要尽快检查；信息是维护或提示消息。检查后可确认警报。",
     helpStatusBody: "正常表示设备运行稳定；延迟表示响应变慢、负载较高或链路异常；故障表示需要立即处理或设备无响应。",
     helpTroubleshootingBody: "先从警报开始，打开受影响设备，确认 IP、机柜和楼层，再在拓扑里检查连接设备。摄像头预览用于确认物理位置。",
-    helpFaqBody: "这个 demo 使用真实感 mock 数据、模拟实时刷新和生成的摄像头预览照片，用于作业展示。预览不是真实 CCTV 直播。",
+    helpFaqBody: "这个 demo 使用真实感 mock 数据、模拟实时刷新和生成的摄像头预览照片，用于演示。预览不是真实 CCTV 直播。",
+    zone: "区域",
+    room: "房间",
+    rack: "机柜",
+    floor: "楼层",
+    clients: "用户",
+    bandwidth: "带宽",
+    memory: "内存",
+    temperature: "温度",
+    uptime: "运行时间",
+    status: "状态",
+    storage: "存储",
+    network: "网络",
+    power: "电源",
+    buildingFloors: "楼栋楼层",
+    clickFloor: "点击楼层",
+    open: "打开",
+    clientsCount: "位用户",
+    mbpsTotal: "Mbps 总流量",
+    liveDeviceMap: "实时设备图",
+    close: "关闭",
+    closeDeviceDetails: "关闭设备详情",
+    toggleTopology: "显示或隐藏拓扑",
+    helpIntro: "NetWatch 演示快速指南。",
+    compactViewHelp: "缩小卡片间距，适合演示屏幕。",
+    remoteIntro: "模拟远程会话，设备主页与终端并排显示。",
+    secureTunnel: "加密隧道",
+    noConnection: "无连接",
+    completed: "已完成",
+    scheduled: "已安排",
+    monitoring: "监测中",
   },
   ms: {
     appName: "NetWatch",
@@ -326,11 +387,52 @@ const TRANSLATIONS = {
     helpAlertsBody: "Kritikal bermaksud risiko servis tinggi. Amaran bermaksud isu perlu disemak segera. Info ialah mesej penyelenggaraan atau makluman. Sahkan selepas semakan.",
     helpStatusBody: "Sihat bermaksud peranti normal, latensi bermaksud respons perlahan, beban tinggi, atau pautan bermasalah, dan tergendala bermaksud perlu tindakan segera atau peranti tidak memberi respons.",
     helpTroubleshootingBody: "Mula daripada amaran, buka peranti terlibat, semak IP/rak/tingkat, kemudian periksa peranti bersambung dalam topologi. Guna pratonton kamera untuk sahkan lokasi fizikal.",
-    helpFaqBody: "Demo ini menggunakan data mock realistik, kemas kini simulasi, dan foto pratonton kamera yang dijana untuk demonstrasi tugasan. Pratonton ini bukan siaran CCTV langsung.",
+    helpFaqBody: "Demo ini menggunakan data mock realistik, kemas kini simulasi, dan foto pratonton kamera yang dijana untuk tujuan demonstrasi. Pratonton ini bukan siaran CCTV langsung.",
+    zone: "Zon",
+    room: "Bilik",
+    rack: "Rak",
+    floor: "Tingkat",
+    clients: "Klien",
+    bandwidth: "Bandwidth",
+    memory: "Memori",
+    temperature: "Suhu",
+    uptime: "Masa hidup",
+    status: "Status",
+    storage: "Storan",
+    network: "Rangkaian",
+    power: "Kuasa",
+    buildingFloors: "Tingkat Bangunan",
+    clickFloor: "Klik satu tingkat",
+    open: "Buka",
+    clientsCount: "klien",
+    mbpsTotal: "Mbps jumlah",
+    liveDeviceMap: "Peta peranti langsung",
+    close: "Tutup",
+    closeDeviceDetails: "Tutup butiran peranti",
+    toggleTopology: "Tunjuk atau sembunyi topologi",
+    helpIntro: "Panduan ringkas demo NetWatch.",
+    compactViewHelp: "Kurangkan jarak kad untuk skrin pembentangan.",
+    remoteIntro: "Sesi jauh simulasi dengan laman peranti dan terminal bersebelahan.",
+    secureTunnel: "terowong disulitkan",
+    noConnection: "Tiada sambungan",
+    completed: "Selesai",
+    scheduled: "Dijadualkan",
+    monitoring: "Dipantau",
   },
 } as const
 
-type TranslationKey = keyof typeof TRANSLATIONS.en
+export type TranslationKey = keyof typeof TRANSLATIONS.en
+
+function formatRelativeTime(date: Date, language: DashboardLanguage) {
+  const formatter = new Intl.RelativeTimeFormat(language, { style: "narrow" })
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000)
+  if (Math.abs(seconds) < 60) return formatter.format(seconds, "second")
+  const minutes = Math.round(seconds / 60)
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, "minute")
+  const hours = Math.round(minutes / 60)
+  if (Math.abs(hours) < 24) return formatter.format(hours, "hour")
+  return formatter.format(Math.round(hours / 24), "day")
+}
 
 interface DashboardPreferencesContextValue {
   language: DashboardLanguage
@@ -342,6 +444,9 @@ interface DashboardPreferencesContextValue {
   compactView: boolean
   setCompactView: (compactView: boolean) => void
   t: (key: TranslationKey) => string
+  /** Translates demo content such as alert messages and room names. */
+  tc: (text: string) => string
+  timeAgo: (date: Date) => string
 }
 
 const DashboardPreferencesContext = createContext<DashboardPreferencesContextValue | null>(null)
@@ -361,6 +466,10 @@ export function DashboardPreferencesProvider({ children }: { children: ReactNode
     if ([5, 10, 30].includes(savedRefresh)) setRefreshIntervalState(savedRefresh)
     if (savedCompact) setCompactViewState(savedCompact === "true")
   }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
 
   const value = useMemo<DashboardPreferencesContextValue>(() => {
     const setLanguage = (nextLanguage: DashboardLanguage) => {
@@ -392,6 +501,8 @@ export function DashboardPreferencesProvider({ children }: { children: ReactNode
       compactView,
       setCompactView,
       t: (key) => TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key],
+      tc: (text) => (language === "en" ? text : CONTENT_TRANSLATIONS[text]?.[language] ?? text),
+      timeAgo: (date) => formatRelativeTime(date, language),
     }
   }, [compactView, language, refreshInterval, setTheme, theme])
 

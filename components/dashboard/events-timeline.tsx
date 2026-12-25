@@ -15,25 +15,15 @@ interface EventsTimelineProps {
 }
 
 const EVENT_STYLE = {
-  completed: { icon: CheckCircle2, label: "Completed", className: "border-status-healthy text-status-healthy bg-status-healthy/10" },
-  scheduled: { icon: CalendarClock, label: "Scheduled", className: "border-chart-2 text-chart-2 bg-chart-2/10" },
-  monitoring: { icon: Eye, label: "Monitoring", className: "border-status-warning text-status-warning bg-status-warning/10" },
+  completed: { icon: CheckCircle2, className: "border-status-healthy text-status-healthy bg-status-healthy/10" },
+  scheduled: { icon: CalendarClock, className: "border-chart-2 text-chart-2 bg-chart-2/10" },
+  monitoring: { icon: Eye, className: "border-status-warning text-status-warning bg-status-warning/10" },
 } as const
 
 const DEFAULT_VISIBLE_EVENTS = 3
 
-function formatEventTime(date: Date) {
-  const diffMs = date.getTime() - Date.now()
-  const absMinutes = Math.round(Math.abs(diffMs) / 60000)
-  if (absMinutes < 60) return diffMs >= 0 ? `in ${absMinutes}m` : `${absMinutes}m ago`
-  const absHours = Math.round(absMinutes / 60)
-  if (absHours < 24) return diffMs >= 0 ? `in ${absHours}h` : `${absHours}h ago`
-  const absDays = Math.round(absHours / 24)
-  return diffMs >= 0 ? `in ${absDays}d` : `${absDays}d ago`
-}
-
 export function EventsTimeline({ events, devices, onSelectDevice }: EventsTimelineProps) {
-  const { t } = useDashboardPreferences()
+  const { t, tc, timeAgo } = useDashboardPreferences()
   const [expanded, setExpanded] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const sortedEvents = [...events].sort((a, b) => Math.abs(a.timestamp.getTime() - Date.now()) - Math.abs(b.timestamp.getTime() - Date.now()))
@@ -75,17 +65,17 @@ export function EventsTimeline({ events, devices, onSelectDevice }: EventsTimeli
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium">{event.title}</p>
-                    <Badge variant="outline" className={style.className}>{style.label}</Badge>
+                    <p className="text-sm font-medium">{tc(event.title)}</p>
+                    <Badge variant="outline" className={style.className}>{t(event.status)}</Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{event.description}</p>
+                  <p className="text-xs text-muted-foreground">{tc(event.description)}</p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {device && (
                       <button type="button" className="font-medium text-primary hover:underline" onClick={() => onSelectDevice?.(device.id)}>
                         {device.name}
                       </button>
                     )}
-                    <span>{formatEventTime(event.timestamp)}</span>
+                    <span suppressHydrationWarning>{timeAgo(event.timestamp)}</span>
                   </div>
                 </div>
               </div>

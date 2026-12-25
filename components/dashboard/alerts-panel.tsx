@@ -33,17 +33,8 @@ function getAlertColor(type: Alert["type"]) {
   }
 }
 
-function formatTimeAgo(date: Date): string {
-  const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000)
-  
-  if (seconds < 60) return `${seconds}s ago`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
-  return `${Math.floor(seconds / 86400)}d ago`
-}
-
 export function AlertsPanel({ alerts, onSelectDevice }: AlertsPanelProps) {
-  const { t } = useDashboardPreferences()
+  const { t, tc, timeAgo } = useDashboardPreferences()
   const [expanded, setExpanded] = useState(false)
   const [filter, setFilter] = useState<AlertFilter>("all")
   const panelRef = useRef<HTMLDivElement>(null)
@@ -115,7 +106,7 @@ export function AlertsPanel({ alerts, onSelectDevice }: AlertsPanelProps) {
               type="button"
               variant={filter === value ? "default" : "outline"}
               size="sm"
-              className="h-7 rounded-full px-3 text-xs"
+              className="h-7 rounded-full px-3 text-xs capitalize"
               onClick={() => {
                 setFilter(value)
                 setExpanded(false)
@@ -150,7 +141,7 @@ export function AlertsPanel({ alerts, onSelectDevice }: AlertsPanelProps) {
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <button type="button" className="text-left hover:underline" onClick={() => onSelectDevice?.(alert.deviceId!)}>
-                                {alert.message}
+                                {tc(alert.message)}
                               </button>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="max-w-64">
@@ -158,13 +149,13 @@ export function AlertsPanel({ alerts, onSelectDevice }: AlertsPanelProps) {
                             </TooltipContent>
                           </Tooltip>
                         ) : (
-                          alert.message
+                          tc(alert.message)
                         )}
                       </p>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <span>{alert.device}</span>
+                        <span>{tc(alert.device)}</span>
                         <span>•</span>
-                        <span>{formatTimeAgo(alert.timestamp)}</span>
+                        <span suppressHydrationWarning>{timeAgo(alert.timestamp)}</span>
                       </div>
                     </div>
                   </div>

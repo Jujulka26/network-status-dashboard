@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Device } from "@/lib/network-data"
 import { cn } from "@/lib/utils"
+import { useDashboardPreferences, type TranslationKey } from "./dashboard-preferences"
 
 export const DEVICE_ICON: Record<Device["type"], ElementType> = {
   access_point: Wifi,
@@ -14,11 +15,11 @@ export const DEVICE_ICON: Record<Device["type"], ElementType> = {
   server: Server,
 }
 
-export const DEVICE_TYPE_LABEL: Record<Device["type"], string> = {
-  access_point: "Access Point",
-  switch: "Switch",
-  router: "Router",
-  server: "Server",
+export const DEVICE_TYPE_KEY: Record<Device["type"], TranslationKey> = {
+  access_point: "accessPoint",
+  switch: "switch",
+  router: "router",
+  server: "server",
 }
 
 export const STATUS_RING: Record<Device["status"], string> = {
@@ -83,12 +84,13 @@ export function DeviceStatusBadge({
 }
 
 export function DeviceMetricGrid({ device }: { device: Device }) {
+  const { t } = useDashboardPreferences()
   const metrics = [
-    device.clients !== undefined ? { label: "Clients", value: device.clients, icon: Users } : null,
-    device.bandwidth ? { label: "Bandwidth", value: `↑${device.bandwidth.up} ↓${device.bandwidth.down} Mbps`, icon: Activity } : null,
+    device.clients !== undefined ? { label: t("clients"), value: device.clients, icon: Users } : null,
+    device.bandwidth ? { label: t("bandwidth"), value: `↑${device.bandwidth.up} ↓${device.bandwidth.down} Mbps`, icon: Activity } : null,
     device.cpu !== undefined ? { label: "CPU", value: `${device.cpu}%`, icon: Cpu } : null,
-    device.memory !== undefined ? { label: "Memory", value: `${device.memory}%`, icon: MemoryStick } : null,
-    device.temperature !== undefined ? { label: "Temp", value: `${device.temperature}°C`, icon: Thermometer } : null,
+    device.memory !== undefined ? { label: t("memory"), value: `${device.memory}%`, icon: MemoryStick } : null,
+    device.temperature !== undefined ? { label: t("temperature"), value: `${device.temperature}°C`, icon: Thermometer } : null,
   ].filter(Boolean) as { label: string; value: string | number; icon: ElementType }[]
 
   return (

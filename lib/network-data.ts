@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { withBasePath } from "@/lib/site-path"
 
 export interface Device {
@@ -80,26 +80,41 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function jitter(value: number, range: number, min: number, max: number) {
-  return clamp(value + Math.floor(Math.random() * range * 2 - range), min, max)
+  return clamp(value + Math.round((Math.random() * 2 - 1) * range), min, max)
 }
 
-function formatBandwidthTime(date = new Date()) {
-  return date.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  })
+function formatHour(date: Date) {
+  return `${String(date.getHours()).padStart(2, "0")}:00`
 }
 
-function nextBandwidthPoint(floors: FloorData[]): BandwidthHistory {
-  const upload = floors.reduce((sum, floor) => sum + floor.bandwidth.up, 0)
-  const download = floors.reduce((sum, floor) => sum + floor.bandwidth.down, 0)
-
+function bandwidthPoint(floors: FloorData[], date: Date): BandwidthHistory {
   return {
-    time: formatBandwidthTime(),
-    upload: jitter(upload, 90, 200, 1200),
-    download: jitter(download, 220, 700, 2600),
+    time: formatHour(date),
+    upload: floors.reduce((sum, floor) => sum + floor.bandwidth.up, 0),
+    download: floors.reduce((sum, floor) => sum + floor.bandwidth.down, 0),
   }
+}
+
+// One point per hour, ending with the current hour.
+function generateBandwidthHistory(floors: FloorData[], now: Date): BandwidthHistory[] {
+  const current = bandwidthPoint(floors, now)
+  const earlier = Array.from({ length: 23 }, (_, i) => ({
+    time: formatHour(new Date(now.getTime() - (23 - i) * 60 * 60 * 1000)),
+    upload: jitter(current.upload, 220, 200, 1200),
+    download: jitter(current.download, 550, 700, 2600),
+  }))
+  return [...earlier, current]
+}
+
+// The last point follows live traffic. A new point starts when the hour changes.
+function updateBandwidthHistory(history: BandwidthHistory[], floors: FloorData[], now: Date) {
+  const current = bandwidthPoint(floors, now)
+  const sameHour = history[history.length - 1]?.time === current.time
+  return sameHour ? [...history.slice(0, -1), current] : [...history.slice(1), current]
+}
+
+function countClients(devices: Device[]) {
+  return devices.reduce((sum, device) => sum + (device.clients ?? 0), 0)
 }
 
 export function generateMockData() {
@@ -139,7 +154,7 @@ export function generateMockData() {
       devices: [
         device({ id: "ap-301", name: "AP-Exec-01", type: "access_point", status: "healthy", floor: 3, zone: "Executive Suite", room: "Executive Lounge", ipAddress: "10.10.3.21", macAddress: "A8:5E:45:3B:20:11", model: "UniFi U6 Enterprise", firmware: "6.6.55", uptime: "60d 4h", lastSeen: "19 seconds ago", clients: 15, bandwidth: { up: 80, down: 200 }, location: { x: 31, y: 42 }, camera: { label: "Executive camera C-21", image: "/camera/executive.png", angle: "Executive corridor view" }, maintenanceNotes: "Protected SSID is isolated and stable.", connectedTo: ["sw-301"] }),
         device({ id: "ap-302", name: "AP-HR-01", type: "access_point", status: "healthy", floor: 3, zone: "HR Department", room: "HR Office", ipAddress: "10.10.3.22", macAddress: "A8:5E:45:3B:20:12", model: "UniFi U6 Pro", firmware: "6.6.55", uptime: "60d 4h", lastSeen: "16 seconds ago", clients: 20, bandwidth: { up: 70, down: 150 }, location: { x: 67, y: 58 }, camera: { label: "HR camera C-22", image: "/camera/executive.png", angle: "HR entrance view" }, maintenanceNotes: "Keep HR VLAN monitoring enabled.", connectedTo: ["sw-301"] }),
-        device({ id: "sw-301", name: "SW-3-Core-01", type: "switch", status: "down", floor: 3, zone: "Network Closet", room: "3F IT Closet", rack: "Rack 3A / U16", ipAddress: "10.10.3.2", macAddress: "04:18:D6:8A:92:01", model: "Cisco CBS350-24P", firmware: "3.3.0.16", uptime: "85d 11h", lastSeen: "10 seconds ago", cpu: 91, memory: 86, temperature: 58, location: { x: 82, y: 26 }, camera: { label: "Closet camera C-23", image: "/camera/network-closet.png", angle: "Rack side view" }, maintenanceNotes: "Critical uplink errors detected on the 3F core switch; inspect fiber patch and failover path.", connectedTo: ["rt-401", "ap-301", "ap-302"] }),
+        device({ id: "sw-301", name: "SW-3-Core-01", type: "switch", status: "down", floor: 3, zone: "Network Closet", room: "3F IT Closet", rack: "Rack 3A / U16", ipAddress: "10.10.3.2", macAddress: "04:18:D6:8A:92:01", model: "Cisco CBS350-24P", firmware: "3.3.0.16", uptime: "85d 11h", lastSeen: "3 minutes ago", cpu: 91, memory: 86, temperature: 58, location: { x: 82, y: 26 }, camera: { label: "Closet camera C-23", image: "/camera/network-closet.png", angle: "Rack side view" }, maintenanceNotes: "Critical uplink errors detected on the 3F core switch; inspect fiber patch and failover path.", connectedTo: ["rt-401", "ap-301", "ap-302"] }),
       ],
       totalClients: 35,
       bandwidth: { up: 150, down: 350 }
@@ -181,53 +196,62 @@ export function generateMockData() {
     { id: "event-6", deviceId: "rt-401", title: "WAN failover test", description: "Primary and secondary WAN failover verified successfully.", timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000), status: "completed" },
   ]
 
-  const bandwidthHistory: BandwidthHistory[] = Array.from({ length: 24 }, (_, i) => ({
-    time: `${String(i).padStart(2, "0")}:00`,
-    upload: Math.floor(Math.random() * 400 + 300),
-    download: Math.floor(Math.random() * 1200 + 800),
-  }))
+  const bandwidthHistory = generateBandwidthHistory(floors, new Date())
 
   return { floors, alerts, bandwidthHistory, maintenanceEvents }
 }
 
+type NetworkData = ReturnType<typeof generateMockData>
+
+// Simulate small changes in the data. A device that is down keeps its last known values.
+function simulateUpdate(prev: NetworkData, now: Date): NetworkData {
+  const floors = prev.floors.map((floor) => {
+    const devices = floor.devices.map((device) => {
+      if (device.status === "down") return device
+      return {
+        ...device,
+        clients: device.clients !== undefined ? jitter(device.clients, 2, 0, 250) : undefined,
+        cpu: device.cpu !== undefined ? jitter(device.cpu, 5, 1, 100) : undefined,
+        memory: device.memory !== undefined ? jitter(device.memory, 2, 1, 100) : undefined,
+        lastSeen: `${Math.floor(Math.random() * 25 + 5)} seconds ago`,
+      }
+    })
+
+    return {
+      ...floor,
+      devices,
+      totalClients: countClients(devices),
+      bandwidth: {
+        up: jitter(floor.bandwidth.up, 35, 30, 650),
+        down: jitter(floor.bandwidth.down, 90, 80, 1400),
+      },
+    }
+  })
+
+  return { ...prev, floors, bandwidthHistory: updateBandwidthHistory(prev.bandwidthHistory, floors, now) }
+}
+
 export function useNetworkData(refreshIntervalMs = 5000) {
   const [data, setData] = useState(() => generateMockData())
-  const [lastUpdated, setLastUpdated] = useState(new Date())
-  const refreshNow = () => {
+  // Empty until the page opens, so visitors never see the time the site was built.
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+
+  const refreshNow = useCallback(() => {
+    const now = new Date()
+    setData((prev) => simulateUpdate(prev, now))
+    setLastUpdated(now)
+  }, [])
+
+  // The page is pre-built, so replace the build-time data as soon as it opens.
+  useEffect(() => {
     setData(generateMockData())
     setLastUpdated(new Date())
-  }
+  }, [])
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setData(prev => {
-        // Simulate small changes in the data
-        const newData = { ...prev }
-        newData.floors = prev.floors.map(floor => ({
-          ...floor,
-          bandwidth: {
-            up: jitter(floor.bandwidth.up, 35, 30, 650),
-            down: jitter(floor.bandwidth.down, 90, 80, 1400),
-          },
-          devices: floor.devices.map(device => ({
-            ...device,
-            clients: device.clients ? Math.max(0, device.clients + Math.floor(Math.random() * 5 - 2)) : undefined,
-            cpu: device.cpu ? Math.min(100, Math.max(0, device.cpu + Math.floor(Math.random() * 10 - 5))) : undefined,
-            memory: device.memory ? Math.min(100, Math.max(0, device.memory + Math.floor(Math.random() * 5 - 2))) : undefined,
-            lastSeen: `${Math.floor(Math.random() * 25 + 5)} seconds ago`,
-          }))
-        }))
-        newData.bandwidthHistory = [
-          ...prev.bandwidthHistory.slice(1),
-          nextBandwidthPoint(newData.floors),
-        ]
-        return newData
-      })
-      setLastUpdated(new Date())
-    }, refreshIntervalMs)
-
+    const interval = setInterval(refreshNow, refreshIntervalMs)
     return () => clearInterval(interval)
-  }, [refreshIntervalMs])
+  }, [refreshIntervalMs, refreshNow])
 
   return { ...data, lastUpdated, refreshNow }
 }
